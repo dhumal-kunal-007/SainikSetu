@@ -183,3 +183,62 @@ def test_signup_to_profile_completion_and_builder_confirmation_flow():
     confirmed = client.post("/api/v1/veteran/profile/confirm/", {"source": "builder"}, format="json")
     assert confirmed.status_code == 200
     assert confirmed.json()["data"]["profile"]["profile_source"] == "builder"
+
+
+def test_skill_extraction_requires_a_confirmed_career_profile():
+    user = User.objects.create_user(email="extract-before-confirm@example.com", password="Some-Strong-Password!2026")
+    client = APIClient()
+    client.force_authenticate(user)
+
+    response = client.post("/api/v1/veteran/profile/skill-extraction/", {}, format="json")
+    assert response.status_code == 400
+    assert client.get("/api/v1/veteran/profile/skill-extraction/").json()["data"]["status"] == "profile_required"
+
+
+def test_skill_extraction_is_structured_persisted_and_evidence_grounded():
+    user = User.objects.create_user(email="extract-skills@example.com", password="Some-Strong-Password!2026")
+    client = APIClient()
+    client.force_authenticate(user)
+    client.patch("/api/v1/veteran/profile/", {
+        "service_branch": "army",
+        "service_role": "Communications technician",
+        "service_start_date": date(2010, 1, 1),
+        "service_end_date": date(2020, 1, 1),
+        "career_interest": "Technical operations",
+        "responsibility_notes": "Maintained radio communications systems. Led a team and trained personnel. Reduced equipment downtime by 20%.",
+        "self_described_skills": "First aid, troubleshooting",
+        "certifications": "First Aid; Advanced Radio Operations",
+    }, format="json")
+    confirmed = client.post("/api/v1/veteran/profile/confirm/", {"source": "builder"}, format="json")
+    assert confirmed.status_code == 200
+
+    response = client.post("/api/v1/veteran/profile/skill-extraction/", {}, format="json")
+    assert response.status_code == 201
+    result = response.json()["data"]["result"]
+    skills = {skill["name"]: skill for skill in result["skills"]}
+    assert "Communications systems" in skills
+    assert "Training and mentoring" in skills
+    assert skills["Communications systems"]["evidence"]
+    assert "Team leadership" in result["transferable_skills"]
+    assert "Medical and first aid" in result["domain_knowledge"]
+    assert result["experience"]["years_of_service"] == 10.0
+    assert result["achievements"] == ["Reduced equipment downtime by 20%."]
+    assert result["certifications"] == ["First Aid", "Advanced Radio Operations"]
+    assert client.get("/api/v1/veteran/profile/skill-extraction/").json()["data"]["status"] == "completed"
+
+
+def test_skill_extraction_becomes_stale_when_profile_changes_and_is_reconfirmed():
+    user = User.objects.create_user(email="stale-extraction@example.com", password="Some-Strong-Password!2026")
+    client = APIClient()
+    client.force_authenticate(user)
+    client.patch("/api/v1/veteran/profile/", {
+        "service_branch": "army", "service_role": "Logistics", "career_interest": "Supply chain",
+        "responsibility_notes": "Coordinated logistics and managed supply inventory.",
+    }, format="json")
+    client.post("/api/v1/veteran/profile/confirm/", {"source": "builder"}, format="json")
+    assert client.post("/api/v1/veteran/profile/skill-extraction/", {}, format="json").status_code == 201
+
+    client.patch("/api/v1/veteran/profile/", {"responsibility_notes": "Coordinated logistics and managed warehouse inventory."}, format="json")
+    assert client.get("/api/v1/veteran/profile/skill-extraction/").json()["data"]["status"] == "profile_required"
+    client.post("/api/v1/veteran/profile/confirm/", {"source": "builder"}, format="json")
+    assert client.get("/api/v1/veteran/profile/skill-extraction/").json()["data"]["status"] == "stale"

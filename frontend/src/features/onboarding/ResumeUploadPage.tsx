@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, FileText, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authenticatedApi } from '../auth/AuthProvider'
+import { LanguageSwitcher, useLanguage } from '../../i18n/LanguageProvider'
 
 type Resume = {
   id: string; original_filename: string; file_size: number
@@ -11,6 +12,7 @@ type Resume = {
 const sizeLabel = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 
 function ResumeUploadPage() {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
   const [resumes, setResumes] = useState<Resume[]>([])
@@ -34,7 +36,7 @@ function ResumeUploadPage() {
       setError('')
     } catch (requestError) {
       setListFailed(true)
-      setError(requestError instanceof Error ? requestError.message : 'Could not load saved resumes.')
+      setError(requestError instanceof Error ? requestError.message : t('could_not_check'))
     } finally { setLoading(false) }
   }
 
@@ -43,8 +45,8 @@ function ResumeUploadPage() {
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const file = inputRef.current?.files?.[0]
-    if (!file) { setError('Choose a PDF or DOCX resume first.'); return }
-    if (file.size > 8 * 1024 * 1024) { setError('The resume must be 8 MB or smaller.'); return }
+    if (!file) { setError(t('choose_resume_first')); return }
+    if (file.size > 8 * 1024 * 1024) { setError(t('max_file')); return }
     const body = new FormData()
     body.append('file', file)
     setUploading(true); setError(''); setNotice('')
@@ -55,7 +57,7 @@ function ResumeUploadPage() {
       if (inputRef.current) inputRef.current.value = ''
       setSelectedFilename('')
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Upload failed. Please try again.')
+      setError(requestError instanceof Error ? requestError.message : t('uploading'))
     } finally { setUploading(false) }
   }
 
@@ -65,9 +67,9 @@ function ResumeUploadPage() {
       await authenticatedApi(`/v1/veteran/resumes/${resume.id}/`, { method: 'DELETE' })
       setResumes((current) => current.filter((item) => item.id !== resume.id))
       setPendingDelete('')
-      setNotice('Resume deleted. Your career profile will need confirmation again if this was its source.')
+      setNotice(t('delete_resume_note'))
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not delete this resume.')
+      setError(requestError instanceof Error ? requestError.message : t('could_not_check'))
     } finally { setDeleting('') }
   }
 
@@ -79,32 +81,32 @@ function ResumeUploadPage() {
       })
       navigate('/dashboard')
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not link this resume to your career profile.')
+      setError(requestError instanceof Error ? requestError.message : t('could_not_confirm'))
     } finally { setSelecting('') }
   }
 
   return <main className="onboarding-page">
-    <header className="auth-header"><Link className="brand" to="/dashboard"><span className="brand-mark">S</span><span className="brand-name">sainik<span>setu</span></span></Link><Link className="save-later" to="/dashboard"><ArrowLeft size={14}/> Dashboard</Link></header>
+    <header className="auth-header"><Link className="brand" to="/dashboard"><span className="brand-mark">S</span><span className="brand-name">sainik<span>setu</span></span></Link><div className="auth-header-actions"><LanguageSwitcher /><Link className="save-later" to="/dashboard"><ArrowLeft size={14}/> {t('return_dashboard')}</Link></div></header>
     <section className="onboarding-card resume-upload-card">
-      <div className="auth-kicker"><ShieldCheck size={15}/> EXISTING RESUME PATH</div>
-      <div className="onboarding-copy"><h1>Upload your resume</h1><p>Have a resume? Add it here. This path is optional; you can use the guided profile builder without one.</p></div>
-      <div className="resume-note"><strong>Your file stays linked to your account.</strong><span>We validate and privately store it, then extract text for your review. It will not change your profile automatically.</span></div>
+      <div className="auth-kicker"><ShieldCheck size={15}/> {t('existing_resume_path')}</div>
+      <div className="onboarding-copy"><h1>{t('upload_title')}</h1><p>{t('upload_intro')}</p></div>
+      <div className="resume-note"><strong>{t('file_private')}</strong><span>{t('file_private_desc')}</span></div>
       <form className="auth-form onboarding-form" onSubmit={upload}>
-        <div className={`resume-dropzone${dragging ? ' is-active' : ''}`} onDragOver={(event) => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); const file = event.dataTransfer.files[0]; if (file && inputRef.current) { const transfer = new DataTransfer(); transfer.items.add(file); inputRef.current.files = transfer.files; setSelectedFilename(file.name) } }}><Upload size={20}/><label htmlFor="resume-file">Drop your resume here or <span>browse files</span></label><input ref={inputRef} id="resume-file" name="file" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => setSelectedFilename(event.target.files?.[0]?.name ?? '')}/>{selectedFilename && <small>{selectedFilename}</small>}</div>
-        <p className="field-hint">Maximum 8 MB. PDF and DOCX only; password-protected PDFs are not supported.</p>
+        <div className={`resume-dropzone${dragging ? ' is-active' : ''}`} onDragOver={(event) => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); const file = event.dataTransfer.files[0]; if (file && inputRef.current) { const transfer = new DataTransfer(); transfer.items.add(file); inputRef.current.files = transfer.files; setSelectedFilename(file.name) } }}><Upload size={20}/><label htmlFor="resume-file">{t('drop_resume')} <span>{t('browse_files')}</span></label><input ref={inputRef} id="resume-file" name="file" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => setSelectedFilename(event.target.files?.[0]?.name ?? '')}/>{selectedFilename && <small>{selectedFilename}</small>}</div>
+        <p className="field-hint">{t('max_file')}</p>
         {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="resume-success" role="status">{notice}</p>}
-        <div className="onboarding-actions"><button type="submit" className="button button-primary" disabled={uploading || resumes.length >= 5}>{uploading ? 'Uploading...' : resumes.length >= 5 ? 'Resume limit reached' : <><Upload size={15}/> Upload resume</>}</button></div>
-        {uploading && <div className="resume-upload-progress" role="status"><span>Uploading and extracting text...</span><div className="progress-track"><span/></div></div>}
+        <div className="onboarding-actions"><button type="submit" className="button button-primary" disabled={uploading || resumes.length >= 5}>{uploading ? t('uploading') : resumes.length >= 5 ? t('resume_limit') : <><Upload size={15}/> {t('upload_resume_action')}</>}</button></div>
+        {uploading && <div className="resume-upload-progress" role="status"><span>{t('upload_extract')}</span><div className="progress-track"><span/></div></div>}
       </form>
-      <div className="resume-list-heading"><h2>Saved resumes</h2><span>{resumes.length}/5</span></div>
-      {loading ? <p className="field-hint" aria-live="polite">Loading your saved resumes...</p> : listFailed ? <div className="resume-empty"><FileText size={19}/><span>Could not check your saved resumes.</span><button type="button" className="back-link" onClick={() => void loadResumes()}>Retry</button></div> : resumes.length === 0 ? <div className="resume-empty"><FileText size={19}/><span>No resume uploaded. You can continue without one.</span></div> : <ul className="resume-list">{resumes.map((resume) => <li key={resume.id} className="resume-item">
-        <div className="resume-file-icon"><FileText size={17}/></div><div className="resume-file-info"><strong>{resume.original_filename}</strong><span>{sizeLabel(resume.file_size)} · {resume.parse_status === 'extracted' ? 'Text extracted for review' : 'No selectable text; OCR may be needed'}</span></div>
-        {pendingDelete === resume.id ? <div className="resume-delete-confirm"><button type="button" onClick={() => remove(resume)} disabled={deleting === resume.id}>{deleting === resume.id ? 'Deleting...' : 'Delete'}</button><button type="button" onClick={() => setPendingDelete('')} disabled={deleting === resume.id}>Cancel</button></div> : <button type="button" className="resume-delete" aria-label={`Delete ${resume.original_filename}`} onClick={() => setPendingDelete(resume.id)}><Trash2 size={16}/></button>}
-        {resume.extracted_text_preview && <details className="resume-preview"><summary>Review extracted text</summary><pre>{resume.extracted_text_preview}</pre></details>}
-        {resume.is_profile_source ? <span className="resume-linked-label">Linked to career profile</span> : resume.parse_status === 'extracted' && <button type="button" className="button button-secondary resume-use-button" onClick={() => useAsCareerProfile(resume)} disabled={Boolean(selecting)}>{selecting === resume.id ? 'Linking...' : 'Use as my career profile'}</button>}
+      <div className="resume-list-heading"><h2>{t('saved_resumes')}</h2><span>{resumes.length}/5</span></div>
+      {loading ? <p className="field-hint" aria-live="polite">{t('saved_resumes')}…</p> : listFailed ? <div className="resume-empty"><FileText size={19}/><span>{t('could_not_check')}</span><button type="button" className="back-link" onClick={() => void loadResumes()}>{t('retry')}</button></div> : resumes.length === 0 ? <div className="resume-empty"><FileText size={19}/><span>{t('no_resume_uploaded')}</span></div> : <ul className="resume-list">{resumes.map((resume) => <li key={resume.id} className="resume-item">
+        <div className="resume-file-icon"><FileText size={17}/></div><div className="resume-file-info"><strong>{resume.original_filename}</strong><span>{sizeLabel(resume.file_size)} · {resume.parse_status === 'extracted' ? t('text_for_review') : t('scanned_needs_ocr')}</span></div>
+        {pendingDelete === resume.id ? <div className="resume-delete-confirm"><button type="button" onClick={() => remove(resume)} disabled={deleting === resume.id}>{deleting === resume.id ? t('deleting') : t('delete')}</button><button type="button" onClick={() => setPendingDelete('')} disabled={deleting === resume.id}>{t('cancel')}</button></div> : <button type="button" className="resume-delete" aria-label={`${t('delete')} ${resume.original_filename}`} onClick={() => setPendingDelete(resume.id)}><Trash2 size={16}/></button>}
+        {resume.extracted_text_preview && <details className="resume-preview"><summary>{t('review_text')}</summary><pre>{resume.extracted_text_preview}</pre></details>}
+        {resume.is_profile_source ? <span className="resume-linked-label">{t('linked_career_profile')}</span> : resume.parse_status === 'extracted' && <button type="button" className="button button-secondary resume-use-button" onClick={() => useAsCareerProfile(resume)} disabled={Boolean(selecting)}>{selecting === resume.id ? t('linking') : t('use_as_profile')}</button>}
       </li>)}</ul>}
-      <div className="resume-next-steps"><strong>Continue the approved career flow</strong><Link className="button button-primary" to="/dashboard">Return to dashboard <ArrowRight size={15}/></Link><Link className="button button-secondary" to="/profile-builder">No resume? Build with guided questions</Link></div>
-      <p className="onboarding-privacy">You can delete a saved resume at any time. Uploading is never required.</p>
+      <div className="resume-next-steps"><strong>{t('continue_flow')}</strong><Link className="button button-primary" to="/dashboard">{t('return_dashboard')} <ArrowRight size={15}/></Link><Link className="button button-secondary" to="/profile-builder">{t('no_resume_builder')}</Link></div>
+      <p className="onboarding-privacy">{t('delete_resume_note')}</p>
     </section>
   </main>
 }

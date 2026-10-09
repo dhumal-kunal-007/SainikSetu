@@ -1,13 +1,19 @@
 from django.utils import timezone
-from rest_framework import permissions, serializers
+from rest_framework import permissions, serializers, status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import ResumeDocument, VeteranProfile
+from .models import ResumeDocument, SkillExtraction, VeteranProfile
 from .permissions import IsVeteran
 from .resume_parser import extract_resume_text, resume_sha256, validate_resume
-from .serializers import ResumeDocumentSerializer, VeteranProfileSerializer
+from .serializers import (
+    ResumeDocumentSerializer,
+    SkillExtractionResultSerializer,
+    SkillExtractionSerializer,
+    VeteranProfileSerializer,
+)
+from .skill_extraction import ENGINE_VERSION, extract_profile
 
 
 class VeteranProfileView(APIView):
@@ -58,6 +64,53 @@ class ConfirmCareerProfileView(APIView):
         profile.source_resume = resume
         profile.save(update_fields=("profile_confirmed", "profile_confirmed_at", "profile_source", "source_resume", "updated_at"))
         return Response({"success": True, "data": {"profile": VeteranProfileSerializer(profile).data}, "message": "Your career profile is confirmed."})
+
+
+class SkillExtractionView(APIView):
+    permission_classes = (permissions.IsAuthenticated, IsVeteran)
+
+    def get(self, request):
+        profile, _ = VeteranProfile.objects.get_or_create(user=request.user)
+        extraction = SkillExtraction.objects.filter(profile=profile).first()
+        if not profile.profile_confirmed:
+            return Response({"success": True, "data": {"status": "profile_required", "result": None, "completed_at": None}})
+        if extraction is None:
+            return Response({"success": True, "data": {"status": "not_started", "result": None, "completed_at": None}})
+        _, fingerprint, _ = extract_profile(profile)
+        current = extraction.source_fingerprint == fingerprint
+        return Response({
+            "success": True,
+            "data": {
+                "status": "completed" if current else "stale",
+                "result": SkillExtractionSerializer(extraction, context={"status": "completed" if current else "stale"}).data["result"],
+                "engine_version": extraction.engine_version,
+                "completed_at": extraction.completed_at,
+            },
+        })
+
+    def post(self, request):
+        profile = VeteranProfile.objects.filter(user=request.user).select_related("source_resume").first()
+        if profile is None or not profile.profile_completed or not profile.profile_confirmed:
+            raise serializers.ValidationError({
+                "profile": "Complete and confirm your unified career profile before skill extraction.",
+            })
+        _, fingerprint, raw_result = extract_profile(profile)
+        result_serializer = SkillExtractionResultSerializer(data=raw_result)
+        result_serializer.is_valid(raise_exception=True)
+        extraction, created = SkillExtraction.objects.update_or_create(
+            profile=profile,
+            defaults={
+                "source_fingerprint": fingerprint,
+                "engine_version": ENGINE_VERSION,
+                "result": result_serializer.validated_data,
+                "completed_at": timezone.now(),
+            },
+        )
+        payload = SkillExtractionSerializer(extraction, context={"status": "completed"}).data
+        return Response(
+            {"success": True, "data": payload, "message": "Skills and experience were extracted. Review the suggestions for accuracy."},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
 
 
 class ResumeCollectionView(APIView):

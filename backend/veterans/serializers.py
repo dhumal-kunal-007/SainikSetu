@@ -1,7 +1,7 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import ResumeDocument, VeteranProfile
+from .models import ResumeDocument, SkillExtraction, VeteranProfile
 
 
 class ResumeDocumentSerializer(serializers.ModelSerializer):
@@ -63,3 +63,60 @@ class VeteranProfileSerializer(serializers.ModelSerializer):
             instance.profile_source = ""
             instance.source_resume = None
         return super().update(instance, validated_data)
+
+
+class SkillEvidenceSerializer(serializers.Serializer):
+    source = serializers.ChoiceField(choices=(
+        "service_role", "responsibilities", "equipment", "self_described_skills", "military_training",
+        "career_interest", "resume", "guided_profile",
+    ))
+    text = serializers.CharField(max_length=500, allow_blank=False)
+
+
+class ExtractedSkillSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=80, allow_blank=False)
+    category = serializers.ChoiceField(choices=(
+        "leadership", "operational", "technical", "logistics", "management", "communication", "soft",
+        "domain_knowledge", "self_described",
+    ))
+    evidence = SkillEvidenceSerializer(many=True, allow_empty=False, max_length=8)
+
+
+class ExperienceExtractionSerializer(serializers.Serializer):
+    roles = serializers.ListField(child=serializers.CharField(max_length=160), max_length=10)
+    years_of_service = serializers.FloatField(allow_null=True)
+    responsibilities = serializers.ListField(child=serializers.CharField(max_length=500), max_length=40)
+    team_size = serializers.IntegerField(allow_null=True, min_value=1, max_value=100000)
+    summary = serializers.CharField(max_length=1200, allow_blank=True)
+
+
+class SkillExtractionResultSerializer(serializers.Serializer):
+    engine = serializers.CharField(max_length=40)
+    profile_source = serializers.ChoiceField(choices=VeteranProfile.CareerProfileSource.choices)
+    skills = ExtractedSkillSerializer(many=True, max_length=80)
+    transferable_skills = serializers.ListField(child=serializers.CharField(max_length=80), max_length=80)
+    domain_knowledge = serializers.ListField(child=serializers.CharField(max_length=80), max_length=80)
+    experience = ExperienceExtractionSerializer()
+    education = serializers.ListField(child=serializers.CharField(max_length=160), max_length=20)
+    certifications = serializers.ListField(child=serializers.CharField(max_length=160), max_length=30)
+    military_training = serializers.ListField(child=serializers.CharField(max_length=160), max_length=30)
+    achievements = serializers.ListField(child=serializers.CharField(max_length=500), max_length=20)
+    career_interest = serializers.CharField(max_length=160, allow_blank=True)
+    keywords = serializers.ListField(child=serializers.CharField(max_length=80), max_length=100)
+    review_note = serializers.CharField(max_length=240)
+
+class SkillExtractionSerializer(serializers.ModelSerializer):
+    status = serializers.SerializerMethodField()
+    result = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SkillExtraction
+        fields = ("status", "result", "engine_version", "completed_at")
+
+    def get_status(self, obj):
+        return self.context.get("status", "completed")
+
+    def get_result(self, obj):
+        serializer = SkillExtractionResultSerializer(data=obj.result)
+        serializer.is_valid(raise_exception=True)
+        return serializer.validated_data

@@ -111,3 +111,19 @@ class ResumeDocument(models.Model):
     def delete(self, *args, **kwargs):
         self.file.delete(save=False)
         return super().delete(*args, **kwargs)
+
+
+class SkillExtraction(models.Model):
+    profile = models.OneToOneField(VeteranProfile, on_delete=models.CASCADE, related_name="skill_extraction")
+    source_fingerprint = models.CharField(max_length=64)
+    engine_version = models.CharField(max_length=40)
+    result = models.JSONField(default=dict)
+    completed_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-completed_at",)
+
+    def __str__(self):
+        return f"Skill extraction for profile {self.profile_id}"

@@ -41,7 +41,7 @@ def make_page(title, subtitle, sections):
     if y < 48:
         raise ValueError(f"Content overflows page {len(pages) + 1}: y={y}")
 
-    draw("SAINIKSETU  |  DEVELOPMENT SUMMARY  |  02 OCT 2026", 42, 26, 7, "F1", (0.48, 0.53, 0.49))
+    draw("SAINIKSETU  |  DEVELOPMENT SUMMARY  |  09 OCT 2026", 42, 26, 7, "F1", (0.48, 0.53, 0.49))
     draw(f"{len(pages) + 1:02d}", 554, 26, 8, "F2", (0.83, 0.67, 0.35))
     pages.append("\n".join(ops))
 
@@ -60,7 +60,7 @@ make_page("A career bridge built around service", "Project overview  |  Current 
     ]),
     ("What is implemented now", [
         "A responsive landing page, veteran registration/login, JWT-backed sessions, backend-computed profile completion, onboarding success, and a protected dashboard. The dashboard gates the exact approved choice: resume parser path or no-resume Smart Profile Builder path.",
-        "The Smart Profile Builder saves and confirms user-entered facts. PDF/DOCX resumes are validated, privately stored, duplicate-checked, text-extracted, reviewable, and linked to the same VeteranProfile only after user confirmation. OCR and downstream skill AI remain future work.",
+        "The Smart Profile Builder saves and confirms user-entered facts. PDF/DOCX resumes are validated, privately stored, duplicate-checked, text-extracted, reviewable, and linked to the same VeteranProfile only after user confirmation. A private, evidence-based NLP stage now extracts skills and service experience from the confirmed profile or selected resume; the dashboard displays results for review. The UI supports English, Hindi, and Marathi.",
     ]),
 ])
 
@@ -79,7 +79,7 @@ make_page("Technology stack and rationale", "A small, familiar stack chosen for 
     ]),
     ("Development and quality tools", [
         "Docker Compose can run the frontend, Django backend, PostgreSQL, and Redis together. Direct PowerShell commands are a simpler local option.",
-        "Pytest and pytest-django cover backend behavior; Ruff checks Python style; TypeScript and ESLint check frontend code. Current automated checks pass: 10 backend tests, Django checks, migration consistency, frontend typecheck, lint, and production build.",
+        "Pytest and pytest-django cover backend behavior; Ruff checks Python style; TypeScript and ESLint check frontend code. Current automated checks pass: 17 backend tests, Django checks, migration consistency, frontend typecheck, lint, and production build.",
     ]),
     ("Why not more software?", [
         "Kubernetes, Kafka, separate microservices, and paid AI providers add setup, cost, and operational work. None is necessary for the current phase. Add technology when a concrete workload or measured limit justifies it.",
@@ -88,17 +88,17 @@ make_page("Technology stack and rationale", "A small, familiar stack chosen for 
 
 make_page("Application design and current workflows", "What the code does today and where later modules connect", [
     ("Web experience", [
-        "Routes include the landing page, registration, login, protected account, basic onboarding, and veteran-only detailed profile builder. The UI includes loading, error, save, review, and confirmation states.",
+        "Routes include the landing page, registration, login, protected account, basic onboarding, and veteran-only detailed profile builder. The interface can be switched between English, Hindi, and Marathi. The UI includes loading, error, save, review, and confirmation states.",
         "The builder asks about responsibilities, supervision/team size, equipment, records, logistics, training, maintenance, communications, education, military training, certifications, and self-described skills.",
     ]),
     ("API and profile data", [
-        "Authentication endpoints register, sign in, refresh/revoke tokens, and return the current account. The veteran profile API is GET/PATCH at /api/v1/veteran/profile/. Confirmation is POST /api/v1/veteran/profile/confirm/.",
+        "Authentication endpoints register, sign in, refresh/revoke tokens, and return the current account. The veteran profile API is GET/PATCH at /api/v1/veteran/profile/. Confirmation is POST /api/v1/veteran/profile/confirm/. Skill extraction is GET/POST at /api/v1/veteran/profile/skill-extraction/.",
         "A veteran profile stores service branch/role/dates, locations, career interest, responsibilities, equipment/experience flags, education/training/certifications, skills, completion progress, and confirmation state/time.",
         "Profile data is scoped to the authenticated user. Non-veteran roles cannot use veteran profile endpoints. Editing the profile resets its confirmed state. Confirmation requires service branch, career interest, and a service role or responsibility description.",
     ]),
     ("AI and resume processing status", [
         "Resume ingestion validates extension, MIME type, size, and file signature. It accepts PDF/DOCX up to 8 MB, extracts text, stores files privately, limits the account to five unique files, and allows list/delete/review actions. Image-only PDFs are marked needs_ocr.",
-        "The veteran can explicitly select a parsed resume as the unified profile source. The source reference is stored on VeteranProfile; extraction never overwrites structured profile fields. OCR, structured skill/experience parsing, and AI matching remain future work.",
+        "The veteran can explicitly select a parsed resume as the unified profile source. The source reference is stored on VeteranProfile; extraction never overwrites structured profile fields. Skill extraction uses a versioned local NLP taxonomy, returns evidence snippets, validates output before persistence, and becomes stale when source profile data changes. It sends no data to an external AI provider. OCR, model-based semantic extraction, and AI matching remain future work.",
     ]),
     ("Security baseline", [
         "JWT authentication, backend role checks, password hashing/validation, throttling, CORS configuration, and structured application logging are present. Development server warnings are expected; runserver is not a production server.",
@@ -116,7 +116,7 @@ make_page("Scalability, efficiency, and next steps", "Suitable foundation, with 
     ]),
     ("Roadmap", [
         "The requested plan is incremental: foundation; authentication/RBAC; onboarding; Smart Profile Builder; resume parser; unified profile; AI skill extraction; military-to-civilian translation; career suggestions; jobs; matching/explainability; skill gaps; learning/assessment/readiness; resume/interview preparation; applications; recruiter; admin; consultation; chatbot; feedback; analytics; security/testing/deployment.",
-        "Identity completion and the dashboard gate are implemented. Phase 5 has upload validation, private storage, deduplication, and text extraction; OCR and structured resume parsing remain. Each phase should be tested, documented, and connected to the veteran career journey before moving ahead.",
+        "Identity completion and the dashboard gate are implemented. Phase 5 has upload validation, private storage, deduplication, and text extraction; phase 7 now has a local evidence-based NLP extraction slice. OCR, semantic model integration, and the later career stages remain. Each phase should be tested, documented, and connected to the veteran career journey before moving ahead.",
     ]),
     ("Operational work before public launch", [
         "Use PostgreSQL, production WSGI/ASGI hosting, secure secrets, HTTPS, backups, monitoring, storage for uploaded documents, and worker deployment. Add privacy/retention controls and load/security testing before accepting real veteran records.",

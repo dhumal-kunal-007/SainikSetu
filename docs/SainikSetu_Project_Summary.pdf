@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
 endobj
 5 0 obj
-<< /Length 3728 >>
+<< /Length 3953 >>
 stream
 0.98 0.98 0.95 rg
 0 0 612 792 re f
@@ -181,19 +181,25 @@ ET
 BT
 /F1 9 Tf
 1 0 0 1 42 282 Tm
-(    the same VeteranProfile only after user confirmation. OCR and downstream skill AI remain) Tj
+(    the same VeteranProfile only after user confirmation. A private, evidence-based NLP stage) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
 1 0 0 1 42 269 Tm
-(    future work.) Tj
+(    now extracts skills and service experience from the confirmed profile or selected resume;) Tj
+ET
+0.12 0.2 0.17 rg
+BT
+/F1 9 Tf
+1 0 0 1 42 256 Tm
+(    the dashboard displays results for review. The UI supports English, Hindi, and Marathi.) Tj
 ET
 0.48 0.53 0.49 rg
 BT
 /F1 7 Tf
 1 0 0 1 42 26 Tm
-(SAINIKSETU  |  DEVELOPMENT SUMMARY  |  02 OCT 2026) Tj
+(SAINIKSETU  |  DEVELOPMENT SUMMARY  |  09 OCT 2026) Tj
 ET
 0.83 0.67 0.35 rg
 BT
@@ -363,7 +369,7 @@ ET
 BT
 /F1 9 Tf
 1 0 0 1 42 304 Tm
-(    ESLint check frontend code. Current automated checks pass: 10 backend tests, Django) Tj
+(    ESLint check frontend code. Current automated checks pass: 17 backend tests, Django) Tj
 ET
 0.12 0.2 0.17 rg
 BT
@@ -399,7 +405,7 @@ ET
 BT
 /F1 7 Tf
 1 0 0 1 42 26 Tm
-(SAINIKSETU  |  DEVELOPMENT SUMMARY  |  02 OCT 2026) Tj
+(SAINIKSETU  |  DEVELOPMENT SUMMARY  |  09 OCT 2026) Tj
 ET
 0.83 0.67 0.35 rg
 BT
@@ -413,7 +419,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 4194 >>
+<< /Length 4842 >>
 stream
 0.98 0.98 0.95 rg
 0 0 612 792 re f
@@ -455,169 +461,199 @@ ET
 BT
 /F1 9 Tf
 1 0 0 1 42 624 Tm
-(    and veteran-only detailed profile builder. The UI includes loading, error, save, review,) Tj
+(    and veteran-only detailed profile builder. The interface can be switched between English,) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
 1 0 0 1 42 611 Tm
-(    and confirmation states.) Tj
+(    Hindi, and Marathi. The UI includes loading, error, save, review, and confirmation) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 594 Tm
-(The builder asks about responsibilities, supervision/team size, equipment, records,) Tj
+1 0 0 1 42 598 Tm
+(    states.) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
 1 0 0 1 42 581 Tm
-(    logistics, training, maintenance, communications, education, military training,) Tj
+(The builder asks about responsibilities, supervision/team size, equipment, records,) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
 1 0 0 1 42 568 Tm
+(    logistics, training, maintenance, communications, education, military training,) Tj
+ET
+0.12 0.2 0.17 rg
+BT
+/F1 9 Tf
+1 0 0 1 42 555 Tm
 (    certifications, and self-described skills.) Tj
 ET
 0.07 0.19 0.15 rg
 BT
 /F2 13 Tf
-1 0 0 1 42 543 Tm
+1 0 0 1 42 530 Tm
 (API and profile data) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 523 Tm
+1 0 0 1 42 510 Tm
 (Authentication endpoints register, sign in, refresh/revoke tokens, and return the current) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 510 Tm
+1 0 0 1 42 497 Tm
 (    account. The veteran profile API is GET/PATCH at /api/v1/veteran/profile/. Confirmation) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 497 Tm
-(    is POST /api/v1/veteran/profile/confirm/.) Tj
+1 0 0 1 42 484 Tm
+(    is POST /api/v1/veteran/profile/confirm/. Skill extraction is GET/POST at) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 480 Tm
-(A veteran profile stores service branch/role/dates, locations, career interest,) Tj
-ET
-0.12 0.2 0.17 rg
-BT
-/F1 9 Tf
-1 0 0 1 42 467 Tm
-(    responsibilities, equipment/experience flags, education/training/certifications, skills,) Tj
+1 0 0 1 42 471 Tm
+(    /api/v1/veteran/profile/skill-extraction/.) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
 1 0 0 1 42 454 Tm
+(A veteran profile stores service branch/role/dates, locations, career interest,) Tj
+ET
+0.12 0.2 0.17 rg
+BT
+/F1 9 Tf
+1 0 0 1 42 441 Tm
+(    responsibilities, equipment/experience flags, education/training/certifications, skills,) Tj
+ET
+0.12 0.2 0.17 rg
+BT
+/F1 9 Tf
+1 0 0 1 42 428 Tm
 (    completion progress, and confirmation state/time.) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 437 Tm
+1 0 0 1 42 411 Tm
 (Profile data is scoped to the authenticated user. Non-veteran roles cannot use veteran) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 424 Tm
+1 0 0 1 42 398 Tm
 (    profile endpoints. Editing the profile resets its confirmed state. Confirmation requires) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 411 Tm
+1 0 0 1 42 385 Tm
 (    service branch, career interest, and a service role or responsibility description.) Tj
 ET
 0.07 0.19 0.15 rg
 BT
 /F2 13 Tf
-1 0 0 1 42 386 Tm
+1 0 0 1 42 360 Tm
 (AI and resume processing status) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 366 Tm
+1 0 0 1 42 340 Tm
 (Resume ingestion validates extension, MIME type, size, and file signature. It accepts) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 353 Tm
+1 0 0 1 42 327 Tm
 (    PDF/DOCX up to 8 MB, extracts text, stores files privately, limits the account to five) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 340 Tm
+1 0 0 1 42 314 Tm
 (    unique files, and allows list/delete/review actions. Image-only PDFs are marked) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 327 Tm
+1 0 0 1 42 301 Tm
 (    needs_ocr.) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 310 Tm
+1 0 0 1 42 284 Tm
 (The veteran can explicitly select a parsed resume as the unified profile source. The source) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 297 Tm
+1 0 0 1 42 271 Tm
 (    reference is stored on VeteranProfile; extraction never overwrites structured profile) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 284 Tm
-(    fields. OCR, structured skill/experience parsing, and AI matching remain future work.) Tj
+1 0 0 1 42 258 Tm
+(    fields. Skill extraction uses a versioned local NLP taxonomy, returns evidence snippets,) Tj
+ET
+0.12 0.2 0.17 rg
+BT
+/F1 9 Tf
+1 0 0 1 42 245 Tm
+(    validates output before persistence, and becomes stale when source profile data changes.) Tj
+ET
+0.12 0.2 0.17 rg
+BT
+/F1 9 Tf
+1 0 0 1 42 232 Tm
+(    It sends no data to an external AI provider. OCR, model-based semantic extraction, and AI) Tj
+ET
+0.12 0.2 0.17 rg
+BT
+/F1 9 Tf
+1 0 0 1 42 219 Tm
+(    matching remain future work.) Tj
 ET
 0.07 0.19 0.15 rg
 BT
 /F2 13 Tf
-1 0 0 1 42 259 Tm
+1 0 0 1 42 194 Tm
 (Security baseline) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 239 Tm
+1 0 0 1 42 174 Tm
 (JWT authentication, backend role checks, password hashing/validation, throttling, CORS) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 226 Tm
+1 0 0 1 42 161 Tm
 (    configuration, and structured application logging are present. Development server) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 213 Tm
+1 0 0 1 42 148 Tm
 (    warnings are expected; runserver is not a production server.) Tj
 ET
 0.48 0.53 0.49 rg
 BT
 /F1 7 Tf
 1 0 0 1 42 26 Tm
-(SAINIKSETU  |  DEVELOPMENT SUMMARY  |  02 OCT 2026) Tj
+(SAINIKSETU  |  DEVELOPMENT SUMMARY  |  09 OCT 2026) Tj
 ET
 0.83 0.67 0.35 rg
 BT
@@ -631,7 +667,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 4258 >>
+<< /Length 4406 >>
 stream
 0.98 0.98 0.95 rg
 0 0 612 792 re f
@@ -775,67 +811,73 @@ ET
 BT
 /F1 9 Tf
 1 0 0 1 42 353 Tm
-(    private storage, deduplication, and text extraction; OCR and structured resume parsing) Tj
+(    private storage, deduplication, and text extraction; phase 7 now has a local evidence-) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
 1 0 0 1 42 340 Tm
-(    remain. Each phase should be tested, documented, and connected to the veteran career) Tj
+(    based NLP extraction slice. OCR, semantic model integration, and the later career stages) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
 1 0 0 1 42 327 Tm
+(    remain. Each phase should be tested, documented, and connected to the veteran career) Tj
+ET
+0.12 0.2 0.17 rg
+BT
+/F1 9 Tf
+1 0 0 1 42 314 Tm
 (    journey before moving ahead.) Tj
 ET
 0.07 0.19 0.15 rg
 BT
 /F2 13 Tf
-1 0 0 1 42 302 Tm
+1 0 0 1 42 289 Tm
 (Operational work before public launch) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 282 Tm
+1 0 0 1 42 269 Tm
 (Use PostgreSQL, production WSGI/ASGI hosting, secure secrets, HTTPS, backups, monitoring,) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 269 Tm
+1 0 0 1 42 256 Tm
 (    storage for uploaded documents, and worker deployment. Add privacy/retention controls and) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 256 Tm
+1 0 0 1 42 243 Tm
 (    load/security testing before accepting real veteran records.) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 239 Tm
+1 0 0 1 42 226 Tm
 (Research PDFs and the project synopsis were supplied as background materials. This summary) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 226 Tm
+1 0 0 1 42 213 Tm
 (    describes the software built from the product brief; it does not claim that the research) Tj
 ET
 0.12 0.2 0.17 rg
 BT
 /F1 9 Tf
-1 0 0 1 42 213 Tm
+1 0 0 1 42 200 Tm
 (    PDFs were independently analyzed here.) Tj
 ET
 0.48 0.53 0.49 rg
 BT
 /F1 7 Tf
 1 0 0 1 42 26 Tm
-(SAINIKSETU  |  DEVELOPMENT SUMMARY  |  02 OCT 2026) Tj
+(SAINIKSETU  |  DEVELOPMENT SUMMARY  |  09 OCT 2026) Tj
 ET
 0.83 0.67 0.35 rg
 BT
@@ -1053,7 +1095,7 @@ ET
 BT
 /F1 7 Tf
 1 0 0 1 42 26 Tm
-(SAINIKSETU  |  DEVELOPMENT SUMMARY  |  02 OCT 2026) Tj
+(SAINIKSETU  |  DEVELOPMENT SUMMARY  |  09 OCT 2026) Tj
 ET
 0.83 0.67 0.35 rg
 BT
@@ -1074,17 +1116,17 @@ xref
 0000000148 00000 n 
 0000000218 00000 n 
 0000000293 00000 n 
-0000004073 00000 n 
-0000004209 00000 n 
-0000008147 00000 n 
-0000008283 00000 n 
-0000012529 00000 n 
-0000012666 00000 n 
-0000016977 00000 n 
-0000017115 00000 n 
-0000020962 00000 n 
+0000004298 00000 n 
+0000004434 00000 n 
+0000008372 00000 n 
+0000008508 00000 n 
+0000013402 00000 n 
+0000013539 00000 n 
+0000017998 00000 n 
+0000018136 00000 n 
+0000021983 00000 n 
 trailer
 << /Size 15 /Root 1 0 R >>
 startxref
-21100
+22121
 %%EOF

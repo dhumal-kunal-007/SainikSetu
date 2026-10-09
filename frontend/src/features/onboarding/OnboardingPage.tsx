@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Check, FileText, Save } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { authenticatedApi } from '../auth/AuthProvider'
+import { LanguageSwitcher, useLanguage } from '../../i18n/LanguageProvider'
 
 type Profile = {
   service_branch: string
@@ -23,12 +24,13 @@ const initialProfile: Profile = {
 }
 
 const steps = [
-  { title: 'Your service', intro: 'Start with the experience you want to carry into your next chapter.' },
-  { title: 'Where you are', intro: 'A little context helps us make future guidance more relevant.' },
-  { title: 'What comes next', intro: 'You can change these preferences whenever your plans change.' },
+  { title: 'your_service', intro: 'service_intro' },
+  { title: 'where_you_are', intro: 'location_intro' },
+  { title: 'what_next', intro: 'career_intro' },
 ]
 
 function OnboardingPage() {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const [profile, setProfile] = useState<Profile>(initialProfile)
   const [step, setStep] = useState(0)
@@ -64,7 +66,7 @@ function OnboardingPage() {
       setProfile({ ...initialProfile, ...result.data.profile })
       return result.data.profile
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'We couldn’t save your progress. Please try again.')
+      setError(requestError instanceof Error ? requestError.message : t('saving_progress'))
       return null
     } finally {
       setSaving(false)
@@ -77,7 +79,7 @@ function OnboardingPage() {
     if (saved) {
       if (step < steps.length - 1) setStep(step + 1)
       else if (saved.profile_completed) setShowSuccess(true)
-      else setError('Add your service and career interest before finishing profile setup.')
+      else setError(t('add_required'))
     }
   }
 
@@ -85,38 +87,38 @@ function OnboardingPage() {
     if (await persist()) navigate('/')
   }
 
-  if (loading) return <main className="route-loading" aria-live="polite">Opening your profile…</main>
+  if (loading) return <main className="route-loading" aria-live="polite">{t('checking_profile')}</main>
 
   if (profile.profile_completed && !showSuccess) return <Navigate to="/dashboard" replace />
-  if (showSuccess) return <main className="onboarding-page"><section className="onboarding-card profile-success" role="status"><div className="success-mark"><Check size={24} /></div><h1>Profile completed</h1><p>Your career profile has been successfully created. You can now continue building your career profile.</p><span>Opening your dashboard...</span></section></main>
+  if (showSuccess) return <main className="onboarding-page"><section className="onboarding-card profile-success" role="status"><div className="success-mark"><Check size={24} /></div><h1>{t('profile_completed')}</h1><p>{t('profile_success_desc')}</p><span>{t('opening_dashboard')}</span></section></main>
 
   const currentStep = steps[step]
   return <main className="onboarding-page">
-    <header className="auth-header"><Link className="brand" to="/" aria-label="SainikSetu home"><span className="brand-mark">S</span><span className="brand-name">sainik<span>setu</span></span></Link><button className="save-later" onClick={saveForLater}><Save size={15} /> Save and come back later</button></header>
+    <header className="auth-header"><Link className="brand" to="/" aria-label="SainikSetu home"><span className="brand-mark">S</span><span className="brand-name">sainik<span>setu</span></span></Link><div className="auth-header-actions"><LanguageSwitcher /><button className="save-later" onClick={saveForLater}><Save size={15} /> {t('save_later')}</button></div></header>
     <section className="onboarding-card">
-      <Link className="back-link" to="/"><ArrowLeft size={15} /> Return home</Link>
-      <div className="progress-heading"><div><span>PROFILE SETUP</span><strong>{profile.completion_percent}% complete</strong></div><div className="progress-track" role="progressbar" aria-label="Profile completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={profile.completion_percent}><span style={{ width: `${profile.completion_percent}%` }} /></div></div>
-      <div className="step-indicator" aria-label={`Step ${step + 1} of ${steps.length}`}>{steps.map((item, index) => <span className={index <= step ? 'step-active' : ''} key={item.title}>{index < step ? <Check size={13} /> : `0${index + 1}`}</span>)}</div>
-      <div className="onboarding-copy"><div className="eyebrow">A few simple questions · Step {step + 1} of {steps.length}</div><h1>{currentStep.title}</h1><p>{currentStep.intro}</p></div>
+      <Link className="back-link" to="/"><ArrowLeft size={15} /> {t('return_home_action')}</Link>
+      <div className="progress-heading"><div><span>{t('profile_setup')}</span><strong>{t('complete', { percent: profile.completion_percent })}</strong></div><div className="progress-track" role="progressbar" aria-label={t('profile_setup')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={profile.completion_percent}><span style={{ width: `${profile.completion_percent}%` }} /></div></div>
+      <div className="step-indicator" aria-label={t('step', { step: step + 1, total: steps.length })}>{steps.map((item, index) => <span className={index <= step ? 'step-active' : ''} key={item.title}>{index < step ? <Check size={13} /> : `0${index + 1}`}</span>)}</div>
+      <div className="onboarding-copy"><div className="eyebrow">{t('questions_step', { step: step + 1, total: steps.length })}</div><h1>{t(currentStep.title)}</h1><p>{t(currentStep.intro)}</p></div>
       <form className="auth-form onboarding-form" onSubmit={next}>
         {step === 0 && <>
-          <label>Which service did you serve in?<select required value={profile.service_branch} onChange={(event) => update('service_branch', event.target.value)}><option value="">Choose your service</option><option value="army">Army</option><option value="navy">Navy</option><option value="air_force">Air Force</option><option value="coast_guard">Coast Guard</option><option value="other">Another service</option></select></label>
-          <label>What kind of work did you do?<textarea value={profile.service_role} maxLength={160} onChange={(event) => update('service_role', event.target.value)} placeholder="For example: communications, equipment maintenance, logistics, administration…" rows={3} /></label>
-          <p className="field-hint">It’s fine to describe your work in your own words. You don’t need a civilian job title.</p>
+          <label>{t('service_question')}<select required value={profile.service_branch} onChange={(event) => update('service_branch', event.target.value)}><option value="">{t('choose_service')}</option><option value="army">{t('army')}</option><option value="navy">{t('navy')}</option><option value="air_force">{t('air_force')}</option><option value="coast_guard">{t('coast_guard')}</option><option value="other">{t('another_service')}</option></select></label>
+          <label>{t('work_question')}<textarea value={profile.service_role} maxLength={160} onChange={(event) => update('service_role', event.target.value)} placeholder={t('work_placeholder')} rows={3} /></label>
+          <p className="field-hint">{t('own_words_hint')}</p>
         </>}
         {step === 1 && <>
-          <div className="form-row"><label>Service start date <span className="optional-label">Optional</span><input type="date" value={profile.service_start_date || ''} onChange={(event) => update('service_start_date', event.target.value)} /></label><label>Service end date <span className="optional-label">Optional</span><input type="date" value={profile.service_end_date || ''} onChange={(event) => update('service_end_date', event.target.value)} /></label></div>
-          <label>Where are you based now?<input value={profile.current_location} maxLength={120} onChange={(event) => update('current_location', event.target.value)} placeholder="City or district" /></label>
-          <label>Where would you like to work? <span className="optional-label">Optional</span><input value={profile.preferred_location} maxLength={120} onChange={(event) => update('preferred_location', event.target.value)} placeholder="A city, region, or anywhere in India" /></label>
+          <div className="form-row"><label>{t('service_start')} <span className="optional-label">{t('optional')}</span><input type="date" value={profile.service_start_date || ''} onChange={(event) => update('service_start_date', event.target.value)} /></label><label>{t('service_end')} <span className="optional-label">{t('optional')}</span><input type="date" value={profile.service_end_date || ''} onChange={(event) => update('service_end_date', event.target.value)} /></label></div>
+          <label>{t('based_now')}<input value={profile.current_location} maxLength={120} onChange={(event) => update('current_location', event.target.value)} placeholder={t('city_district')} /></label>
+          <label>{t('preferred_work')} <span className="optional-label">{t('optional')}</span><input value={profile.preferred_location} maxLength={120} onChange={(event) => update('preferred_location', event.target.value)} placeholder={t('anywhere_india')} /></label>
         </>}
         {step === 2 && <>
-          <label>What kind of work interests you?<input required value={profile.career_interest} maxLength={160} onChange={(event) => update('career_interest', event.target.value)} placeholder="For example: operations, security, logistics, technical work…" /></label>
-          <div className="resume-note"><strong>No resume? No problem.</strong><span>You can finish the guided form without a resume. Already have one? <Link className="resume-inline-link" to="/resume-upload"><FileText size={13}/> Upload it here</Link></span></div>
+          <label>{t('interest_question')}<input required value={profile.career_interest} maxLength={160} onChange={(event) => update('career_interest', event.target.value)} placeholder={t('interest_placeholder')} /></label>
+          <div className="resume-note"><strong>{t('no_resume_problem')}</strong><span>{t('no_resume_desc')} <Link className="resume-inline-link" to="/resume-upload"><FileText size={13}/> {t('upload_here')}</Link></span></div>
         </>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="onboarding-actions">{step > 0 && <button className="button button-secondary" type="button" onClick={() => setStep(step - 1)}><ArrowLeft size={15} /> Back</button>}<button className="button button-primary" disabled={saving}>{saving ? 'Saving…' : step === steps.length - 1 ? 'Save my profile' : 'Save and continue'} <ArrowRight size={15} /></button></div>
+        <div className="onboarding-actions">{step > 0 && <button className="button button-secondary" type="button" onClick={() => setStep(step - 1)}><ArrowLeft size={15} /> {t('back')}</button>}<button className="button button-primary" disabled={saving}>{saving ? t('saving') : step === steps.length - 1 ? t('save_profile') : t('save_continue')} <ArrowRight size={15} /></button></div>
       </form>
-      <p className="onboarding-privacy">Your progress is saved to your account. You can return and make changes at any time.</p>
+      <p className="onboarding-privacy">{t('profile_privacy')}</p>
     </section>
   </main>
 }
