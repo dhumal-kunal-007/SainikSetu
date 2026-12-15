@@ -37,15 +37,19 @@ function ProfileBuilderPage() {
   const [profile, setProfile] = useState<Profile>(empty)
   const [step, setStep] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
+    setLoading(true)
+    setLoadFailed(false)
     authenticatedApi<{ data: { profile: Profile } }>('/v1/veteran/profile/')
       .then((result) => setProfile({ ...empty, ...result.data.profile }))
-      .catch((requestError: Error) => setError(requestError.message))
+      .catch((requestError: Error) => { setError(requestError.message); setLoadFailed(true) })
       .finally(() => setLoading(false))
-  }, [])
+  }, [retry])
 
   function update<K extends keyof Profile>(key: K, value: Profile[K]) {
     setProfile((current) => ({ ...current, [key]: value }))
@@ -81,6 +85,7 @@ function ProfileBuilderPage() {
   }
 
   if (loading) return <main className="route-loading" aria-live="polite">{t('checking_profile')}</main>
+  if (loadFailed) return <main className="route-loading" role="alert"><p>{error}</p><button className="button button-primary" onClick={() => { setError(''); setRetry((count) => count + 1) }}>{t('retry')}</button></main>
   const text = (key: keyof Profile, label: string, placeholder: string) => <label>{t(label)}<textarea rows={3} value={String(profile[key] ?? '')} placeholder={t(placeholder)} onChange={(event) => update(key, event.target.value as never)} /></label>
   const canConfirm = Boolean(profile.service_branch && profile.career_interest && (profile.service_role || profile.responsibility_notes))
   const intro = [
@@ -99,7 +104,7 @@ function ProfileBuilderPage() {
         {step === 0 && <>
           {text('responsibility_notes', 'main_responsibilities', 'typical_task')}
           <label>{t('supervise')}<select value={profile.supervises_people === null ? '' : String(profile.supervises_people)} onChange={(event) => update('supervises_people', event.target.value === '' ? null : event.target.value === 'true')}><option value="">{t('select_one')}</option><option value="true">{t('yes')}</option><option value="false">{t('no')}</option></select></label>
-          {profile.supervises_people && <label>{t('team_size')}<input type="number" min="1" max="100000" value={profile.team_size ?? ''} onChange={(event) => update('team_size', event.target.value ? Number(event.target.value) : null)} /></label>}
+          {profile.supervises_people && <label>{t('team_size')}<input type="number" min="1" max="32767" value={profile.team_size ?? ''} onChange={(event) => update('team_size', event.target.value ? Number(event.target.value) : null)} /></label>}
         </>}
         {step === 1 && <>
           {text('equipment_used', 'equipment_used', 'equipment_placeholder')}

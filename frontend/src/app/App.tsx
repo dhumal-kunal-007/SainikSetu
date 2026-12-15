@@ -9,6 +9,7 @@ import { OnboardingPage } from '../features/onboarding/OnboardingPage'
 import { ProfileBuilderPage } from '../features/onboarding/ProfileBuilderPage'
 import { ResumeUploadPage } from '../features/onboarding/ResumeUploadPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { AdminWorkspace, ProfessionalWorkspace } from '../features/workspaces/WorkspacePages'
 import { LanguageSwitcher, useLanguage } from '../i18n/LanguageProvider'
 
 const steps = [
@@ -66,12 +67,17 @@ function App() {
   return <Routes>
     <Route path="/" element={<LandingPage />} />
     <Route path="/register" element={<RegisterPage />} />
+    <Route path="/register/:role" element={<RegisterPage />} />
     <Route path="/login" element={<LoginPage />} />
+    <Route path="/login/:role" element={<LoginPage />} />
     <Route path="/dashboard" element={<ProtectedRoute roles={['veteran']}><DashboardPage /></ProtectedRoute>} />
     <Route path="/onboarding" element={<ProtectedRoute roles={['veteran']}><OnboardingPage /></ProtectedRoute>} />
     <Route path="/profile-builder" element={<ProtectedRoute roles={['veteran']}><CompletedProfileRoute><ProfileBuilderPage /></CompletedProfileRoute></ProtectedRoute>} />
     <Route path="/resume-upload" element={<ProtectedRoute roles={['veteran']}><CompletedProfileRoute><ResumeUploadPage /></CompletedProfileRoute></ProtectedRoute>} />
     <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
+    <Route path="/recruiter/dashboard" element={<ProtectedRoute roles={['recruiter']}><ProfessionalWorkspace role="recruiter" /></ProtectedRoute>} />
+    <Route path="/consultant/dashboard" element={<ProtectedRoute roles={['consultant']}><ProfessionalWorkspace role="consultant" /></ProtectedRoute>} />
+    <Route path="/admin/dashboard" element={<ProtectedRoute roles={['admin']}><AdminWorkspace /></ProtectedRoute>} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 }

@@ -7,6 +7,9 @@ from django.db import models
 class UserManager(BaseUserManager):
     use_in_migrations = True
 
+    def get_by_natural_key(self, email):
+        return self.get(email=self.normalize_email(email).lower())
+
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError("An email address is required.")
@@ -46,3 +49,16 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+class ProfessionalProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="professional_profile")
+    organization = models.CharField(max_length=160, blank=True)
+    designation = models.CharField(max_length=160, blank=True)
+    expertise = models.CharField(max_length=240, blank=True)
+    location = models.CharField(max_length=120, blank=True)
+    bio = models.TextField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Professional profile for {self.user.email}"

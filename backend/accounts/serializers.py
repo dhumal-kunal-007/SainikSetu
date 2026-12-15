@@ -2,7 +2,7 @@ from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from .models import User
+from .models import ProfessionalProfile, User
 
 
 class RegistrationSerializer(serializers.Serializer):
@@ -42,7 +42,7 @@ class RegistrationSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         password = validated_data.pop("password")
-        return User.objects.create_user(password=password, role=User.Role.VETERAN, **validated_data)
+        return User.objects.create_user(password=password, role=self.context.get("registration_role", User.Role.VETERAN), **validated_data)
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -50,3 +50,12 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ("id", "display_name", "email", "phone_number", "role", "created_at")
         read_only_fields = fields
+
+
+class ProfessionalProfileSerializer(serializers.ModelSerializer):
+    bio = serializers.CharField(allow_blank=True, required=False, max_length=3000)
+
+    class Meta:
+        model = ProfessionalProfile
+        fields = ("organization", "designation", "expertise", "location", "bio", "updated_at")
+        read_only_fields = ("updated_at",)

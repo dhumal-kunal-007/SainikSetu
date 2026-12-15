@@ -3,15 +3,17 @@ from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR.parent / ".env.local", override=False)
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-development-key-change-before-deployment")
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()]
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
-    "rest_framework", "rest_framework_simplejwt.token_blacklist", "corsheaders", "core", "accounts", "veterans",
+    "rest_framework", "rest_framework_simplejwt.token_blacklist", "corsheaders", "core", "accounts", "veterans", "careers",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -31,17 +33,24 @@ TEMPLATES = [{
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 if os.getenv("DATABASE_URL"):
-    default_database = os.environ["DATABASE_URL"]
+    DATABASES = {"default": dj_database_url.config(
+        conn_max_age=60, conn_health_checks=True,
+    )}
 elif os.getenv("POSTGRES_HOST"):
-    default_database = (
-        f"postgresql://{os.getenv('POSTGRES_USER', 'sainiksetu')}:{os.getenv('POSTGRES_PASSWORD', 'local-only-change-me')}"
-        f"@{os.environ['POSTGRES_HOST']}:{os.getenv('POSTGRES_PORT', '5432')}/{os.getenv('POSTGRES_DB', 'sainiksetu')}"
-    )
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.getenv("POSTGRES_DB", "sainiksetu"),
+        "USER": os.getenv("POSTGRES_USER", "sainiksetu"),
+        "PASSWORD": os.getenv("POSTGRES_PASSWORD", "local-only-change-me"),
+        "HOST": os.environ["POSTGRES_HOST"],
+        "PORT": os.getenv("POSTGRES_PORT", "5432"),
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
+    }}
 else:
-    default_database = f"sqlite:///{BASE_DIR / 'db.sqlite3'}"
-DATABASES = {"default": dj_database_url.config(
-    default=default_database, conn_max_age=60, conn_health_checks=True,
-)}
+    DATABASES = {"default": dj_database_url.parse(
+        f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=60, conn_health_checks=True,
+    )}
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

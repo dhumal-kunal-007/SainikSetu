@@ -6,6 +6,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from rest_framework.test import APIClient
 
 from accounts.models import User
@@ -71,6 +72,15 @@ def test_service_end_date_cannot_precede_start_date():
 
     assert response.status_code == 400
     assert "service_end_date" in response.json()["error"]["fields"]
+
+
+def test_team_size_must_be_positive_when_supplied():
+    user = User.objects.create_user(email="team@example.com", password="Some-Strong-Password!2026")
+    client = APIClient()
+    client.force_authenticate(user)
+    response = client.patch("/api/v1/veteran/profile/", {"supervises_people": True, "team_size": 0}, format="json")
+    assert response.status_code == 400
+    assert "team_size" in response.json()["error"]["fields"]
 
 
 def test_builder_fields_are_saved_and_user_confirms_profile_preview():
@@ -163,6 +173,37 @@ def test_valid_image_only_pdf_is_saved_and_marked_for_ocr(tmp_path):
     assert response.json()["data"]["resume"]["parse_status"] == "needs_ocr"
 
 
+def test_text_pdf_upload_can_be_used_for_skill_extraction(tmp_path):
+    user = User.objects.create_user(email="pdf-resume@example.com", password="Some-Strong-Password!2026")
+    client = APIClient()
+    client.force_authenticate(user)
+    client.patch("/api/v1/veteran/profile/", {"service_branch": "army", "career_interest": "Logistics"}, format="json")
+    pdf = BytesIO()
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=300, height=300)
+    font = writer._add_object(DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+        NameObject("/BaseFont"): NameObject("/Helvetica"),
+    }))
+    page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})})
+    contents = DecodedStreamObject()
+    contents.set_data(b"BT /F1 12 Tf 20 250 Td (Coordinated logistics and trained personnel.) Tj ET")
+    page[NameObject("/Contents")] = writer._add_object(contents)
+    writer.write(pdf)
+
+    with override_settings(MEDIA_ROOT=tmp_path):
+        upload = SimpleUploadedFile("resume.pdf", pdf.getvalue(), "application/pdf")
+        response = client.post("/api/v1/veteran/resumes/", {"file": upload}, format="multipart")
+        assert response.status_code == 201
+        resume = response.json()["data"]["resume"]
+        assert resume["parse_status"] == "extracted"
+        assert "Coordinated logistics" in resume["extracted_text_preview"]
+        assert client.post("/api/v1/veteran/profile/confirm/", {"source": "resume", "resume_id": resume["id"]}, format="json").status_code == 200
+        extracted = client.post("/api/v1/veteran/profile/skill-extraction/", {}, format="json")
+        assert extracted.status_code == 201
+        assert "Logistics coordination" in [skill["name"] for skill in extracted.json()["data"]["result"]["skills"]]
+
+
 def test_signup_to_profile_completion_and_builder_confirmation_flow():
     client = APIClient()
     signup = client.post("/api/v1/auth/register/", {
@@ -195,6 +236,30 @@ def test_skill_extraction_requires_a_confirmed_career_profile():
     assert client.get("/api/v1/veteran/profile/skill-extraction/").json()["data"]["status"] == "profile_required"
 
 
+def test_confirm_rejects_invalid_resume_id():
+    user = User.objects.create_user(email="invalid-resume-id@example.com", password="Some-Strong-Password!2026")
+    client = APIClient()
+    client.force_authenticate(user)
+    response = client.post("/api/v1/veteran/profile/confirm/", {"source": "resume", "resume_id": "invalid"}, format="json")
+    assert response.status_code == 400
+    assert "resume_id" in response.json()["error"]["fields"]
+
+
+def test_skill_extraction_accepts_long_training_and_certification_entries():
+    user = User.objects.create_user(email="long-training@example.com", password="Some-Strong-Password!2026")
+    client = APIClient()
+    client.force_authenticate(user)
+    client.patch("/api/v1/veteran/profile/", {
+        "service_branch": "army", "service_role": "Logistics", "career_interest": "Operations",
+        "certifications": "C" * 200, "military_training": "T" * 200,
+    }, format="json")
+    client.post("/api/v1/veteran/profile/confirm/", {"source": "builder"}, format="json")
+    response = client.post("/api/v1/veteran/profile/skill-extraction/", {}, format="json")
+    assert response.status_code == 201
+    assert response.json()["data"]["result"]["certifications"] == ["C" * 160]
+    assert response.json()["data"]["result"]["military_training"] == ["T" * 160]
+
+
 def test_skill_extraction_is_structured_persisted_and_evidence_grounded():
     user = User.objects.create_user(email="extract-skills@example.com", password="Some-Strong-Password!2026")
     client = APIClient()
@@ -225,6 +290,24 @@ def test_skill_extraction_is_structured_persisted_and_evidence_grounded():
     assert result["achievements"] == ["Reduced equipment downtime by 20%."]
     assert result["certifications"] == ["First Aid", "Advanced Radio Operations"]
     assert client.get("/api/v1/veteran/profile/skill-extraction/").json()["data"]["status"] == "completed"
+
+
+def test_skill_evidence_includes_the_matching_phrase_and_percentage_outcomes():
+    user = User.objects.create_user(email="evidence@example.com", password="Some-Strong-Password!2026")
+    client = APIClient()
+    client.force_authenticate(user)
+    client.patch("/api/v1/veteran/profile/", {
+        "service_branch": "army", "service_role": "Service member", "career_interest": "Operations",
+        "responsibility_notes": ("Daily duties included preparation and coordination. " * 8)
+        + "Coordinated logistics across locations. Managed 20% of the fleet.",
+    }, format="json")
+    client.post("/api/v1/veteran/profile/confirm/", {"source": "builder"}, format="json")
+    response = client.post("/api/v1/veteran/profile/skill-extraction/", {}, format="json")
+    assert response.status_code == 201
+    result = response.json()["data"]["result"]
+    logistics = next(skill for skill in result["skills"] if skill["name"] == "Logistics coordination")
+    assert any("logistics" in evidence["text"].lower() for evidence in logistics["evidence"])
+    assert "Managed 20% of the fleet." in result["achievements"]
 
 
 def test_skill_extraction_becomes_stale_when_profile_changes_and_is_reconfirmed():

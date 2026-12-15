@@ -61,7 +61,7 @@ SKILL_TAXONOMY = {
 }
 
 _OUTCOME_TERMS = ("achieved", "improved", "reduced", "increased", "delivered", "completed", "awarded", "recognized", "saved", "उपलब्धि", "सुधार")
-_NUMBERED_OUTCOME = re.compile(r"\b\d+(?:\.\d+)?\s*(?:%|percent|people|personnel|vehicles|units|projects|hours|days|months|years)\b", re.IGNORECASE)
+_NUMBERED_OUTCOME = re.compile(r"\b\d+(?:\.\d+)?\s*(?:%|(?:percent|people|personnel|vehicles|units|projects|hours|days|months|years)\b)", re.IGNORECASE)
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?।])\s+|[\r\n•]+")
 
 
@@ -74,12 +74,11 @@ def _split_entries(value):
     return list(dict.fromkeys(item.strip(" -\t") for item in parts if item.strip(" -\t")))
 
 
-def _contains_term(text, term):
-    if any(ord(character) > 127 for character in term):
-        return term.casefold() in text.casefold()
-    if " " in term:
-        return term.casefold() in text.casefold()
-    return re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text, re.IGNORECASE) is not None
+def _find_term(text, term):
+    pattern = re.escape(term)
+    if " " not in term and all(ord(character) < 128 for character in term):
+        pattern = rf"(?<!\w){pattern}(?!\w)"
+    return re.search(pattern, text, re.IGNORECASE)
 
 
 def _source_material(profile):
@@ -147,8 +146,10 @@ def extract_profile(profile):
                 continue
             evidence = []
             for field, value in text_fields.items():
-                if value and any(_contains_term(value, term) for term in terms):
-                    evidence.append({"source": field, "text": value[:240]})
+                match = next((match for term in terms if (match := _find_term(value, term))), None)
+                if match:
+                    start = max(0, match.start() - 100)
+                    evidence.append({"source": field, "text": value[start:start + 240]})
             boolean_fields = {
                 "Record keeping": "maintains_records",
                 "Logistics coordination": "logistics_experience",
@@ -182,8 +183,8 @@ def extract_profile(profile):
     ][:20]
 
     education = list(dict.fromkeys(item[:160] for item in [source["education_level"], *_split_entries(source["education_details"])] if item))[:20]
-    certifications = _split_entries(source["certifications"])[:30]
-    training = _split_entries(source["military_training"])[:30]
+    certifications = list(dict.fromkeys(item[:160] for item in _split_entries(source["certifications"])))[:30]
+    training = list(dict.fromkeys(item[:160] for item in _split_entries(source["military_training"])))[:30]
     roles = [source["service_role"][:160]] if source["service_role"] else []
     if profile.supervises_people and profile.team_size:
         statements.append(f"Supervised a team of approximately {profile.team_size} people.")

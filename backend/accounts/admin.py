@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from .models import User
+from .models import ProfessionalProfile, User
 
 
 @admin.register(User)
@@ -18,3 +18,9 @@ class UserAdmin(DjangoUserAdmin):
     )
     add_fieldsets = ((None, {"classes": ("wide",), "fields": ("email", "display_name", "password1", "password2", "role")}),)
     readonly_fields = ("date_joined", "created_at", "updated_at")
+
+
+@admin.register(ProfessionalProfile)
+class ProfessionalProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "organization", "designation", "updated_at")
+    search_fields = ("user__email", "organization", "designation")

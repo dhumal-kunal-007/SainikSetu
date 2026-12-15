@@ -3,6 +3,8 @@ import { ArrowRight, Check, Compass, FileText, LogOut, RefreshCw, ShieldCheck, S
 import { Link, Navigate } from 'react-router-dom'
 import { authenticatedApi, useAuth } from '../auth/AuthProvider'
 import { LanguageSwitcher, useLanguage } from '../../i18n/LanguageProvider'
+import { CareerWorkspace } from '../career/CareerWorkspace'
+import './dashboard.css'
 
 type Profile = {
   service_branch: string; service_role: string; career_interest: string
@@ -21,8 +23,7 @@ type ExtractionResult = {
 }
 type Extraction = { status: 'profile_required' | 'not_started' | 'stale' | 'completed'; result: ExtractionResult | null; engine_version?: string; completed_at: string | null }
 const laterStages = [
-  'stage_translation', 'stage_career_paths', 'stage_target_job', 'stage_matching',
-  'stage_score', 'stage_matched_skills', 'stage_gaps', 'stage_learning', 'stage_consultation',
+  'stage_learning', 'stage_consultation',
   'stage_training', 'stage_assessment', 'stage_readiness', 'stage_resume', 'stage_interview',
   'stage_jobs', 'stage_application', 'stage_recruiter', 'stage_candidate_matching', 'stage_comparison',
   'stage_shortlist', 'stage_admin', 'stage_verification', 'stage_moderation', 'stage_analytics',
@@ -40,6 +41,7 @@ function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [view, setView] = useState<'overview' | 'skills' | 'career'>('overview')
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
@@ -87,6 +89,11 @@ function DashboardPage() {
     <section className="dashboard-main">
       <div className="dashboard-welcome"><div><div className="auth-kicker"><Compass size={15}/> {t('veteran_hub').toUpperCase()}</div><h1>{t('welcome', { name: user?.display_name.split(' ')[0] ?? '' })}</h1><p>{t('profile_saved')}</p></div><div className="dashboard-profile-status"><ShieldCheck size={18}/><span><strong>{t('profile_completed')}</strong><small>{t('account_confirmed')}</small></span></div></div>
 
+      <nav className="dashboard-nav" aria-label={t('dashboard_navigation')}>
+        {(['overview', 'skills', 'career'] as const).map((item) => <button key={item} type="button" className={view === item ? 'is-active' : ''} aria-pressed={view === item} onClick={() => setView(item)}>{t(`dashboard_view_${item}`)}</button>)}
+      </nav>
+
+      <div hidden={view !== 'overview'}>
       <section className="dashboard-section" aria-labelledby="next-step-title"><div className="dashboard-section-heading"><div><span className="dashboard-overline">{t('next_step').toUpperCase()}</span><h2 id="next-step-title">{t('resume_or_builder')}</h2></div><span className="dashboard-current-stage">{nextStepLabel}</span></div>
         {selectedResume && <div className="resume-note dashboard-resume-status"><strong>{t('saved_resume', { name: selectedResume.original_filename })}</strong><span>{t('resume_linked_desc')}</span></div>}
         {resumes.filter((resume) => resume.id !== profile.source_resume).map((resume) => <div className="dashboard-resume-status resume-note" key={resume.id}><strong>{t('saved_resume', { name: resume.original_filename })}</strong><span>{resume.parse_status === 'extracted' ? t('review_extracted') : t('scanned_resume')}</span></div>)}
@@ -97,15 +104,24 @@ function DashboardPage() {
         {careerDataComplete && <div className="dashboard-complete"><Check size={17}/><span><strong>{t('unified_ready')}</strong><small>{profile.profile_source === 'resume' ? t('based_resume') : t('built_from_experience')}</small></span><Link className="back-link" to={profile.profile_source === 'resume' ? '/resume-upload' : '/profile-builder'}>{t('review_source')} <ArrowRight size={14}/></Link></div>}
       </section>
 
-      <section className="dashboard-section dashboard-progress" aria-labelledby="progress-title"><div className="dashboard-section-heading"><div><span className="dashboard-overline">{t('career_progress').toUpperCase()}</span><h2 id="progress-title">{t('path_forward')}</h2></div><span className="dashboard-progress-note">{t('future_unlock')}</span></div>
+      <section className="dashboard-section dashboard-overview-progress" aria-labelledby="overview-progress-title">
+        <div className="dashboard-section-heading"><div><span className="dashboard-overline">{t('career_progress').toUpperCase()}</span><h2 id="overview-progress-title">{t('path_forward')}</h2></div></div>
+        <ol className="dashboard-stage-list"><li className="dashboard-stage is-complete"><span className="dashboard-stage-marker"><Check size={13}/></span><span><strong>{t('onboarding_profile')}</strong><small>{t('completed_coverage', { percent: profile.completion_percent })}</small></span></li><li className={`dashboard-stage ${extraction?.status === 'completed' ? 'is-complete' : careerDataComplete ? 'is-current' : 'is-pending'}`}><span className="dashboard-stage-marker">{extraction?.status === 'completed' ? <Check size={13}/> : <Sparkles size={12}/>}</span><span><strong>{t('stage_extraction_title')}</strong><small>{extraction?.status === 'completed' ? t('completed') : careerDataComplete ? extraction?.status === 'stale' ? t('extraction_stale') : t('ready_start') : t('extraction_profile_required')}</small></span></li></ol>
+        <div className="dashboard-overview-actions"><button className="button button-secondary" type="button" onClick={() => setView('skills')}>{t('dashboard_view_skills')} <ArrowRight size={14}/></button><button className="button button-secondary" type="button" onClick={() => setView('career')}>{t('dashboard_view_career')} <ArrowRight size={14}/></button></div>
+        <details className="dashboard-future"><summary>{t('dashboard_coming_later')} <span>{laterStages.length}</span></summary><p>{t('future_unlock')}</p><ul>{laterStages.map((stage) => <li key={stage}>{t(stage)}</li>)}</ul></details>
+      </section>
+      </div>
+
+      <div hidden={view !== 'skills'}>
+      <section className="dashboard-section dashboard-progress" aria-labelledby="progress-title"><div className="dashboard-section-heading"><div><span className="dashboard-overline">{t('career_progress').toUpperCase()}</span><h2 id="progress-title">{t('stage_extraction_title')}</h2></div></div>
         <div className="dashboard-extraction">
           <div className="dashboard-extraction-heading"><span className="dashboard-choice-icon"><Sparkles size={18}/></span><div><strong>{t('extraction_help')}</strong><p>{t('extraction_method')}</p></div></div>
           {!careerDataComplete && <p className="extraction-inline-note">{t('extraction_profile_required')}</p>}
           {careerDataComplete && <button className="button button-primary extraction-action" onClick={() => void runExtraction()} disabled={extracting}>{extracting ? <><RefreshCw size={15} className="spin"/> {t('extraction_running')}</> : extraction?.status === 'completed' ? <><RefreshCw size={15}/> {t('extraction_rerun')}</> : <><Sparkles size={15}/> {t('extraction_run')}</>}</button>}
           {extractionError && <p className="form-error" role="alert">{extractionError}</p>}
           {extraction?.status === 'stale' && <p className="extraction-inline-note">{t('extraction_stale')}</p>}
-          {extraction?.result && extraction.status !== 'profile_required' && <div className="extraction-results">
-            <div className="extraction-result-title"><h3>{t('extraction_done')}</h3><span>{extraction.engine_version}</span></div>
+          {extraction?.result && extraction.status !== 'profile_required' && <details className="extraction-results">
+            <summary className="extraction-result-title"><strong>{t('extraction_done')} · {extraction.result.skills.length} {t('dashboard_skills_found')}</strong><span>{t('dashboard_view_results')}</span></summary>
             <p className="extraction-review-note">{t('extraction_review')}</p>
             <div className="extraction-result-section"><h4>{t('extraction_skills')} ({extraction.result.skills.length})</h4>{extraction.result.skills.length ? <div className="extracted-skills">{extraction.result.skills.map((skill) => <details className="extracted-skill" key={`${skill.category}-${skill.name}`}><summary><span>{skill.name}</span><small>{t(`category_${skill.category}`)}</small></summary><ul>{skill.evidence.map((item, index) => <li key={`${item.source}-${index}`}>{item.text}</li>)}</ul></details>)}</div> : <p>{t('extraction_empty')}</p>}</div>
             {extraction.result.transferable_skills.length > 0 && <div className="extraction-result-section"><h4>{t('extraction_transferable')}</h4><p>{extraction.result.transferable_skills.join(' · ')}</p></div>}
@@ -115,10 +131,13 @@ function DashboardPage() {
             {extraction.result.certifications.length > 0 && <div className="extraction-result-section"><h4>{t('extraction_certifications')}</h4><p>{extraction.result.certifications.join(' · ')}</p></div>}
             {extraction.result.military_training.length > 0 && <div className="extraction-result-section"><h4>{t('extraction_training')}</h4><p>{extraction.result.military_training.join(' · ')}</p></div>}
             {extraction.result.achievements.length > 0 && <div className="extraction-result-section"><h4>{t('extraction_achievements')}</h4><ul>{extraction.result.achievements.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
-          </div>}
+          </details>}
         </div>
-        <ol className="dashboard-stage-list"><li className="dashboard-stage is-complete"><span className="dashboard-stage-marker"><Check size={13}/></span><span><strong>{t('onboarding_profile')}</strong><small>{t('completed_coverage', { percent: profile.completion_percent })}</small></span></li><li className={`dashboard-stage ${extraction?.status === 'completed' ? 'is-complete' : careerDataComplete ? 'is-current' : 'is-pending'}`}><span className="dashboard-stage-marker">{extraction?.status === 'completed' ? <Check size={13}/> : <Sparkles size={12}/>}</span><span><strong>{t('stage_extraction_title')}</strong><small>{extraction?.status === 'completed' ? t('completed') : careerDataComplete ? extraction?.status === 'stale' ? t('extraction_stale') : t('ready_start') : t('extraction_profile_required')}</small></span></li>{laterStages.map((stage) => <li className="dashboard-stage is-pending" key={stage}><span className="dashboard-stage-marker">·</span><span><strong>{t(stage)}</strong><small>{t('not_available')}</small></span></li>)}</ol>
       </section>
+      </div>
+      <div hidden={view !== 'career'}>
+      <CareerWorkspace revision={`${extraction?.status ?? ''}-${extraction?.completed_at ?? ''}`} />
+      </div>
       <p className="dashboard-privacy">{t('dashboard_privacy')}</p>
     </section>
   </main>

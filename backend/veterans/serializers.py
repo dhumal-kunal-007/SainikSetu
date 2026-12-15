@@ -46,6 +46,8 @@ class VeteranProfileSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"service_end_date": "Service end date must be after the start date."})
         if attrs.get("supervises_people") is False:
             attrs["team_size"] = None
+        if attrs.get("team_size") == 0:
+            raise serializers.ValidationError({"team_size": "Team size must be at least 1."})
         if attrs.get("team_size") is not None and attrs.get("supervises_people", getattr(self.instance, "supervises_people", None)) is False:
             raise serializers.ValidationError({"team_size": "Add a team size only when you supervised people."})
         return attrs

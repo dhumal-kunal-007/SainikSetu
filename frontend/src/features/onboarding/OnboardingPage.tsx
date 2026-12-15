@@ -35,6 +35,8 @@ function OnboardingPage() {
   const [profile, setProfile] = useState<Profile>(initialProfile)
   const [step, setStep] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [showSuccess, setShowSuccess] = useState(false)
@@ -46,13 +48,15 @@ function OnboardingPage() {
   }, [navigate, showSuccess])
 
   useEffect(() => {
+    setLoading(true)
+    setLoadFailed(false)
     authenticatedApi<{ data: { profile: Profile } }>('/v1/veteran/profile/')
       .then((result) => setProfile({ ...initialProfile, ...result.data.profile }))
-      .catch((requestError: Error) => setError(requestError.message))
+      .catch((requestError: Error) => { setError(requestError.message); setLoadFailed(true) })
       .finally(() => setLoading(false))
-  }, [])
+  }, [retry])
 
-  function update(field: keyof Profile, value: string) {
+  function update(field: keyof Profile, value: string | null) {
     setProfile((current) => ({ ...current, [field]: value }))
   }
 
@@ -88,6 +92,7 @@ function OnboardingPage() {
   }
 
   if (loading) return <main className="route-loading" aria-live="polite">{t('checking_profile')}</main>
+  if (loadFailed) return <main className="route-loading" role="alert"><p>{error}</p><button className="button button-primary" onClick={() => { setError(''); setRetry((count) => count + 1) }}>{t('retry')}</button></main>
 
   if (profile.profile_completed && !showSuccess) return <Navigate to="/dashboard" replace />
   if (showSuccess) return <main className="onboarding-page"><section className="onboarding-card profile-success" role="status"><div className="success-mark"><Check size={24} /></div><h1>{t('profile_completed')}</h1><p>{t('profile_success_desc')}</p><span>{t('opening_dashboard')}</span></section></main>
@@ -107,7 +112,7 @@ function OnboardingPage() {
           <p className="field-hint">{t('own_words_hint')}</p>
         </>}
         {step === 1 && <>
-          <div className="form-row"><label>{t('service_start')} <span className="optional-label">{t('optional')}</span><input type="date" value={profile.service_start_date || ''} onChange={(event) => update('service_start_date', event.target.value)} /></label><label>{t('service_end')} <span className="optional-label">{t('optional')}</span><input type="date" value={profile.service_end_date || ''} onChange={(event) => update('service_end_date', event.target.value)} /></label></div>
+          <div className="form-row"><label>{t('service_start')} <span className="optional-label">{t('optional')}</span><input type="date" value={profile.service_start_date || ''} onChange={(event) => update('service_start_date', event.target.value || null)} /></label><label>{t('service_end')} <span className="optional-label">{t('optional')}</span><input type="date" value={profile.service_end_date || ''} onChange={(event) => update('service_end_date', event.target.value || null)} /></label></div>
           <label>{t('based_now')}<input value={profile.current_location} maxLength={120} onChange={(event) => update('current_location', event.target.value)} placeholder={t('city_district')} /></label>
           <label>{t('preferred_work')} <span className="optional-label">{t('optional')}</span><input value={profile.preferred_location} maxLength={120} onChange={(event) => update('preferred_location', event.target.value)} placeholder={t('anywhere_india')} /></label>
         </>}

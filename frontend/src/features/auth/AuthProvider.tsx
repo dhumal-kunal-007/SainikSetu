@@ -1,18 +1,25 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createRefreshCoordinator } from './refreshSession'
+import type { PublicRole } from './roles'
 
 export type AccountUser = { id: string; display_name: string; email: string; phone_number: string; role: string }
 type AuthContextValue = {
   user: AccountUser | null
   loading: boolean
   signIn: (email: string, password: string) => Promise<AccountUser>
-  register: (data: { display_name: string; email: string; phone_number: string; password: string }) => Promise<AccountUser>
+  register: (data: { display_name: string; email: string; phone_number: string; password: string }, role: PublicRole) => Promise<AccountUser>
   signOut: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api').replace(/\/$/, '')
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 const ACCESS_KEY = 'sainiksetu.access'
 const REFRESH_KEY = 'sainiksetu.refresh'
+const refreshSession = createRefreshCoordinator(sessionStorage, ACCESS_KEY, REFRESH_KEY, (refresh) =>
+  api<{ access: string; refresh?: string }>('/v1/auth/token/refresh/', {
+    method: 'POST', body: JSON.stringify({ refresh }),
+  }),
+)
 
 function authenticatedApi<T>(path: string, init: RequestInit = {}) {
   return api<T>(path, init, true)
@@ -21,28 +28,33 @@ function authenticatedApi<T>(path: string, init: RequestInit = {}) {
 async function api<T>(path: string, init: RequestInit = {}, authenticated = false, mayRefresh = true): Promise<T> {
   const headers = new Headers(init.headers)
   if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
+  let requestAccess: string | null = null
   if (authenticated) {
-    const access = sessionStorage.getItem(ACCESS_KEY)
-    if (access) headers.set('Authorization', `Bearer ${access}`)
+    requestAccess = sessionStorage.getItem(ACCESS_KEY)
+    if (requestAccess) headers.set('Authorization', `Bearer ${requestAccess}`)
   }
-  const response = await fetch(`${API_BASE}${path}`, { ...init, headers })
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}${path}`, { ...init, headers })
+  } catch {
+    throw new Error('Unable to reach the server. Make sure the backend is running and try again.')
+  }
+  if (response.status >= 500) {
+    throw new Error('The server is unavailable or encountered an error. Make sure the backend is running and try again.')
+  }
   const body = await response.json().catch(() => ({}))
   if (!response.ok) {
     if (response.status === 401 && authenticated) {
-      const refresh = sessionStorage.getItem(REFRESH_KEY)
-      if (refresh && mayRefresh) {
+      if (mayRefresh) {
+        const currentAccess = sessionStorage.getItem(ACCESS_KEY)
+        if (currentAccess && currentAccess !== requestAccess) return api<T>(path, init, true, false)
         try {
-          const rotated = await api<{ access: string; refresh?: string }>('/v1/auth/token/refresh/', {
-            method: 'POST', body: JSON.stringify({ refresh }),
-          }, false, false)
-          sessionStorage.setItem(ACCESS_KEY, rotated.access)
-          if (rotated.refresh) sessionStorage.setItem(REFRESH_KEY, rotated.refresh)
+          await refreshSession()
           return api<T>(path, init, true, false)
         } catch {
-          sessionStorage.removeItem(ACCESS_KEY)
-          sessionStorage.removeItem(REFRESH_KEY)
+          // The refresh coordinator clears only the session it tried to refresh.
         }
-      } else {
+      } else if (sessionStorage.getItem(ACCESS_KEY) === requestAccess) {
         sessionStorage.removeItem(ACCESS_KEY)
         sessionStorage.removeItem(REFRESH_KEY)
       }
@@ -88,19 +100,20 @@ function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const register = async (data: { display_name: string; email: string; phone_number: string; password: string }): Promise<AccountUser> => {
-    await api('/v1/auth/register/', { method: 'POST', body: JSON.stringify(data) })
+  const register = async (data: { display_name: string; email: string; phone_number: string; password: string }, role: PublicRole): Promise<AccountUser> => {
+    const endpoint = role === 'veteran' ? '/v1/auth/register/' : `/v1/auth/register/${role}/`
+    await api(endpoint, { method: 'POST', body: JSON.stringify(data) })
     return signIn(data.email, data.password)
   }
 
   const signOut = async () => {
     const refresh = sessionStorage.getItem(REFRESH_KEY)
-    if (refresh) {
-      try { await api('/v1/auth/logout/', { method: 'POST', body: JSON.stringify({ refresh }) }) } catch { /* Clear the local session even if revocation is unavailable. */ }
-    }
     sessionStorage.removeItem(ACCESS_KEY)
     sessionStorage.removeItem(REFRESH_KEY)
     setUser(null)
+    if (refresh) {
+      try { await api('/v1/auth/logout/', { method: 'POST', body: JSON.stringify({ refresh }) }) } catch { /* Clear the local session even if revocation is unavailable. */ }
+    }
   }
 
   const value = useMemo(() => ({ user, loading, signIn, register, signOut }), [user, loading])

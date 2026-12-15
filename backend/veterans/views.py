@@ -43,7 +43,10 @@ class ConfirmCareerProfileView(APIView):
         source = request.data.get("source", VeteranProfile.CareerProfileSource.BUILDER)
         resume = None
         if source == VeteranProfile.CareerProfileSource.RESUME:
-            resume_id = request.data.get("resume_id")
+            try:
+                resume_id = serializers.UUIDField().run_validation(request.data.get("resume_id"))
+            except serializers.ValidationError as error:
+                raise serializers.ValidationError({"resume_id": "Choose one of your resumes with extractable text."}) from error
             resume = ResumeDocument.objects.filter(
                 user=request.user, id=resume_id, parse_status=ResumeDocument.ParseStatus.EXTRACTED,
             ).first()
